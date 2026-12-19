@@ -1,0 +1,45 @@
+# Keeps the site current with the podcast feed.
+# Every 6 hours (and on every push to main) it pulls the feed, builds any new episode pages
+# (with the YouTube video once one is posted) and deploys the result to GitHub Pages.
+# It never commits to the repository: its token can only read the code and deploy Pages.
+# One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+name: Update and deploy
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow==11.0.0
+      - name: Pull new episodes and rebuild
+        run: python3 tools/update.py .
+      - name: Stage site files
+        run: mkdir -p _site && cp -r *.html *.css *.png *.txt *.xml CNAME img episodes _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
