@@ -60,17 +60,22 @@ new = [e for e in eps if e["gid"] not in old]
 print(f"feed: {len(eps)} episodes, {len(new)} new")
 
 # 2. YouTube matching for episodes that have no video yet (the channel feed lists the latest 15 uploads)
-need = [e for e in eps if not e.get("yt")]
+need = [e for e in eps if not e.get("yt") or not e.get("yt_date")]
 if need:
     try:
         src = os.environ.get("YT_FEED_FILE")  # for offline testing only
         yroot = ET.fromstring(open(src, "rb").read() if src else get(YT_FEED))
-        vids = [(en.find("yt:videoId", NS).text, en.find("atom:title", NS).text) for en in yroot.findall("atom:entry", NS)]
+        vids = [(en.find("yt:videoId", NS).text, en.find("atom:title", NS).text, en.find("atom:published", NS).text) for en in yroot.findall("atom:entry", NS)]
+        pub = {v: d for v, _, d in vids}
         for e in need:
-            key = norm(e["title"])[:40]
-            hit = [v for v, t in vids if norm(t)[:40] == key]
-            if len(hit) == 1:
-                e["yt"] = hit[0]; e["_newyt"] = True; print("matched video:", e["title"], hit[0])
+            if not e.get("yt"):
+                key = norm(e["title"])[:40]
+                hit = [v for v, t, _ in vids if norm(t)[:40] == key]
+                if len(hit) == 1:
+                    e["yt"] = hit[0]; e["_newyt"] = True; print("matched video:", e["title"], hit[0])
+            # YouTube's own publish time for the video; left unset (and omitted from the page's video data) when unknown
+            if e.get("yt") and not e.get("yt_date") and pub.get(e["yt"]):
+                e["yt_date"] = pub[e["yt"]]
     except Exception as ex:
         print("YouTube feed not reachable, skipping video matching:", ex)
 

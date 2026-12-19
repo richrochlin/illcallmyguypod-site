@@ -204,7 +204,11 @@ def ep_schema(e):
          "datePublished":e["iso"],"description":e["blurb"],"episodeNumber":e["n"],"inLanguage":"en-US",
          "partOfSeason":{"@type":"PodcastSeason","seasonNumber":e["s"]},"partOfSeries":{"@id":DOMAIN+"/#podcast"},
          "associatedMedia":{"@type":"AudioObject","contentUrl":e["audio"],"encodingFormat":"audio/mpeg","duration":e["isodur"]},"image":DOMAIN+"/"+e["img"]}
-    if e.get("yt"): x["video"]={"@type":"VideoObject","name":e["title"],"embedUrl":"https://www.youtube.com/embed/"+e["yt"],"url":"https://www.youtube.com/watch?v="+e["yt"],"thumbnailUrl":DOMAIN+"/"+e["img"],"uploadDate":e["iso"],"description":e["blurb"]}
+    if e.get("yt"):
+        # uploadDate is YouTube's own date for the video (tools/update.py records it); omitted when not verified
+        v = {"@type":"VideoObject","name":e["title"],"embedUrl":"https://www.youtube.com/embed/"+e["yt"],"url":"https://www.youtube.com/watch?v="+e["yt"],"thumbnailUrl":DOMAIN+"/"+e["img"],"description":e["blurb"]}
+        if e.get("yt_date"): v["uploadDate"] = e["yt_date"]
+        x["video"] = v
     return x
 
 latest = E[0]
