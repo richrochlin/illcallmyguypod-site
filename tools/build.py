@@ -94,27 +94,29 @@ CSSV = hashlib.md5(open(os.path.join(OUT,"style.css"),"rb").read()).hexdigest()[
 NAV = [("episodes.html","Episodes"),("watch.html","Watch"),("about.html","About"),("listen.html","Listen")]
 MARK = f'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>'
 SERIES = {"@type":"PodcastSeries","@id":DOMAIN+"/#podcast","name":SHOW,"url":DOMAIN+"/","webFeed":L["rss"],
-          "description":DESC,"image":DOMAIN+"/img/cover.jpg","author":{"@type":"Person","name":"Rich Rochlin"},
+          "description":DESC,"image":DOMAIN+"/img/cover.jpg","inLanguage":"en-US","author":{"@type":"Person","name":"Rich Rochlin"},
           "sameAs":[L["apple"],L["spotify"],L["youtube"],L["amazon"],L["instagram"],L["facebook"]]}
 
-def page(fn, title, desc, body, schema=(), img="img/share.jpg", depth=0):
+def page(fn, title, desc, body, schema=(), img="img/share.jpg", depth=0, imgalt=None, ogtype="website", pub=None):
     r = "../"*depth
     canon = DOMAIN + "/" + ("" if fn=="index.html" else fn)
     cur = fn.split("/")[0] if "/" in fn else fn
     nav = "".join(f'<a href="{r}{h}"{" aria-current=\"page\"" if (h==fn or (h=="episodes.html" and cur=="episodes")) else ""}>{t}</a>' for h,t in NAV)
     ld = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in schema)
     ogimg = DOMAIN + "/" + img
+    imgalt = imgalt or f"{SHOW} podcast cover art"
+    t, d, ia = html.escape(title), html.escape(desc), html.escape(imgalt)
     doc = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
-<meta name="claude:search" content="Draft website for the i'll call my guy. podcast hosted by Rich Rochlin: home page with the latest episode, an archive of every episode with audio players and YouTube videos, an about page and a page of places to listen. Navy and sky-blue podcast site design.">
 <meta name="description" content="{html.escape(desc)}">
 {"" if fn=="404.html" else f'<link rel="canonical" href="{canon}">'}
-<meta property="og:type" content="website"><meta property="og:site_name" content="{SHOW}"><meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:url" content="{canon}"><meta property="og:image" content="{ogimg}">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{ogimg}">
+<meta property="og:type" content="{ogtype}"><meta property="og:site_name" content="{SHOW}"><meta property="og:locale" content="en_US"><meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:url" content="{canon}">
+<meta property="og:image" content="{ogimg}"><meta property="og:image:width" content="{"800" if depth else "1200"}"><meta property="og:image:height" content="{"450" if depth else "630"}"><meta property="og:image:alt" content="{ia}">{f'<meta property="article:published_time" content="{pub}">' if pub else ""}
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}"><meta name="twitter:image" content="{ogimg}"><meta name="twitter:image:alt" content="{ia}">
 <link rel="icon" href="{r}favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="{r}apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="{SHOW}" href="{L['rss']}">
 <meta name="theme-color" content="#05254e">
@@ -125,20 +127,21 @@ def page(fn, title, desc, body, schema=(), img="img/share.jpg", depth=0):
 {ld}
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header class="top" id="top"><div class="wrap">
 <a class="mark" href="{r}index.html">{MARK}{SHOW}</a>
 <nav class="main" id="mainnav" aria-label="Main">{nav}</nav>
 <a class="btn" href="{r}listen.html">Listen now</a>
 <button class="menu" aria-expanded="false" aria-controls="mainnav" aria-label="Menu"><i></i><i></i><i></i></button>
 </div></header>
-<main>
+<main id="content">
 {body.replace("{R}", r)}
 </main>
 <footer><div class="wrap">
 <div><a class="mark" href="{r}index.html">{MARK}{SHOW}</a><p>{TAG} {DESC}</p></div>
-<div><h4>The show</h4><a href="{r}episodes.html">All episodes</a><a href="{r}watch.html">Watch on YouTube</a><a href="{r}about.html">About the show</a><a href="{r}listen.html">Listen and follow</a><a href="{L['fanmail']}" rel="noopener">Send fan mail</a></div>
-<div><h4>Follow</h4><a href="{L['apple']}" rel="noopener">Apple Podcasts</a><a href="{L['spotify']}" rel="noopener">Spotify</a><a href="{L['youtube']}" rel="noopener">YouTube</a><a href="{L['amazon']}" rel="noopener">Amazon Music</a><a href="{L['instagram']}" rel="noopener">Instagram</a><a href="{L['facebook']}" rel="noopener">Facebook</a></div>
-<p class="legal">© {datetime.now().year} {SHOW} A Rich Rochlin podcast, produced by <a href="{L['firm']}" style="display:inline">Rich Rochlin Law Group, LLC</a>. Conversations on the show are for general interest and are not legal advice; listening does not create an attorney-client relationship.</p>
+<div><h2 class="fh">The show</h2><a href="{r}episodes.html">All episodes</a><a href="{r}watch.html">Watch on YouTube</a><a href="{r}about.html">About the show</a><a href="{r}listen.html">Listen and follow</a><a href="{L['fanmail']}" rel="noopener">Send fan mail</a></div>
+<div><h2 class="fh">Follow</h2><a href="{L['apple']}" rel="noopener">Apple Podcasts</a><a href="{L['spotify']}" rel="noopener">Spotify</a><a href="{L['youtube']}" rel="noopener">YouTube</a><a href="{L['amazon']}" rel="noopener">Amazon Music</a><a href="{L['instagram']}" rel="noopener">Instagram</a><a href="{L['facebook']}" rel="noopener">Facebook</a></div>
+<p class="legal">© {datetime.now().year} {SHOW} A Rich Rochlin podcast, produced by <a href="{L['firm']}">Rich Rochlin Law Group, LLC</a>. Conversations on the show are for general interest and are not legal advice; listening does not create an attorney-client relationship.</p>
 </div></footer>
 <script>{{const h=document.getElementById('top'),b=h.querySelector('.menu');b.addEventListener('click',()=>{{const o=h.classList.toggle('open');b.setAttribute('aria-expanded',o)}});
 for(const a of document.querySelectorAll('a.thumb[data-yt]'))a.addEventListener('click',ev=>{{if(self!==top)return;ev.preventDefault();a.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+a.dataset.yt+'?autoplay=1" title="'+a.dataset.t+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';a.removeAttribute('href')}});}}</script>
@@ -191,12 +194,17 @@ def card(e):
     return f'''<a class="card" href="{{R}}{e["url"]}" data-k="{k}"><div class="thumb"><img src="{{R}}{e["img"]}" alt="" width="800" height="450" loading="lazy"></div>
 <div><p class="meta">Season {e["s"]} · Episode {e["n"]} · {e["nice"]} · {e["mins"]} min</p><h3>{t}</h3></div></a>'''
 
+def ep_title(e):
+    """Search titles: keep the episode's own title; add the show name only when it fits in about 65 characters."""
+    full = f'{e["title"]} | {SHOW}'
+    return full if len(full) <= 65 else e["title"]
+
 def ep_schema(e):
     x = {"@context":"https://schema.org","@type":"PodcastEpisode","url":DOMAIN+"/"+e["url"],"name":e["title"],
-         "datePublished":e["iso"],"timeRequired":e["isodur"],"description":e["blurb"],"episodeNumber":e["n"],
+         "datePublished":e["iso"],"description":e["blurb"],"episodeNumber":e["n"],"inLanguage":"en-US",
          "partOfSeason":{"@type":"PodcastSeason","seasonNumber":e["s"]},"partOfSeries":{"@id":DOMAIN+"/#podcast"},
-         "associatedMedia":{"@type":"MediaObject","contentUrl":e["audio"]},"image":DOMAIN+"/"+e["img"]}
-    if e.get("yt"): x["video"]={"@type":"VideoObject","name":e["title"],"embedUrl":"https://www.youtube.com/embed/"+e["yt"],"thumbnailUrl":DOMAIN+"/"+e["img"],"uploadDate":e["iso"],"description":e["blurb"]}
+         "associatedMedia":{"@type":"AudioObject","contentUrl":e["audio"],"encodingFormat":"audio/mpeg","duration":e["isodur"]},"image":DOMAIN+"/"+e["img"]}
+    if e.get("yt"): x["video"]={"@type":"VideoObject","name":e["title"],"embedUrl":"https://www.youtube.com/embed/"+e["yt"],"url":"https://www.youtube.com/watch?v="+e["yt"],"thumbnailUrl":DOMAIN+"/"+e["img"],"uploadDate":e["iso"],"description":e["blurb"]}
     return x
 
 latest = E[0]
@@ -210,7 +218,7 @@ WHY = ["I started this podcast because I love people. That passion led me to lea
 
 # ---------- home ----------
 home = f'''<section class="hero"><div class="wrap">
-<div><p class="eyebrow">A Rich Rochlin podcast</p><h1>{TAG}</h1>
+<div><p class="eyebrow">{SHOW} · A Rich Rochlin podcast</p><h1>{TAG}</h1>
 <p class="lead">{DESC} No scripts, no fluff, just good conversations.</p>
 <div class="actions"><a class="btn" href="#latest">{I["play"]}Play the latest episode</a><a class="btn line" href="episodes.html">Browse all {len(E)} episodes</a></div>
 {listen_row(("apple","spotify","youtube","amazon","instagram"))}</div>
@@ -250,8 +258,8 @@ home = f'''<section class="hero"><div class="wrap">
 <div class="head-row"><div><p class="eyebrow">Listen</p><h2>Follow wherever you listen</h2></div><a class="btn line" href="listen.html">All the ways to listen</a></div>
 <div class="plats">{"".join(f'<a class="plat" href="{L[k]}" rel="noopener">{I[k]}<div><b>{n}</b><span>{d}</span></div></a>' for k,n,d in PLATS if k!="rss")}</div>
 </div></section>'''
-page("index.html", f"{SHOW} | A Rich Rochlin podcast", f"{TAG} {DESC}", home,
-     [{"@context":"https://schema.org", **SERIES}], "img/share.jpg")
+page("index.html", f"{SHOW} | A podcast hosted by Rich Rochlin", f"{TAG} Real conversations with Rich Rochlin, sometimes about law, sometimes about life. {len(E)} episodes on audio and video.", home,
+     [{"@context":"https://schema.org", **SERIES}, {"@context":"https://schema.org","@type":"WebSite","@id":DOMAIN+"/#website","name":SHOW,"url":DOMAIN+"/","inLanguage":"en-US","publisher":{"@id":DOMAIN+"/#podcast"}}], "img/share.jpg")
 
 # ---------- episodes ----------
 chips = '<button class="chip" data-s="all" aria-pressed="true">All seasons</button>' + "".join(f'<button class="chip" data-s="{s}" aria-pressed="false">Season {s}</button>' for s in SEASONS)
@@ -266,22 +274,22 @@ page("episodes.html", f"All episodes | {SHOW}", f"Every episode of {SHOW}, the R
 V = [e for e in E if e.get("yt")]
 page("watch.html", f"Watch on YouTube | {SHOW}", f"Watch {len(V)} full video episodes of {SHOW} from the show's YouTube channel, @illcallmyguy.",
  f'''<section class="pagehead"><div class="wrap"><nav class="crumbs"><a href="index.html">Home</a> / Watch</nav><h1>Watch the conversations</h1><p class="lead">{len(V)} full episodes are on the show's YouTube channel, @illcallmyguy. Tap any video to play it here.</p><div class="actions" style="margin-top:24px"><a class="btn" href="{L["youtube"]}" rel="noopener">{I["youtube"]}Subscribe on YouTube</a></div></div></section>
-<section class="band" style="padding-top:48px"><div class="wrap"><div class="grid">{"".join(f'<div class="card">{thumb(e)}<a href="{{R}}{e["url"]}" style="text-decoration:none"><p class="meta">Season {e["s"]} · {e["nice"]}</p><h3>{html.escape(e["title"])}</h3></a></div>' for e in V)}</div></div></section>''')
+<section class="band" style="padding-top:48px"><div class="wrap"><div class="grid">{"".join(f'<div class="card">{thumb(e)}<a href="{{R}}{e["url"]}" style="text-decoration:none"><p class="meta">Season {e["s"]} · {e["nice"]}</p><h2 class="h3">{html.escape(e["title"])}</h2></a></div>' for e in V)}</div></div></section>''')
 
 # ---------- episode pages ----------
 for i,e in enumerate(E):
     newer = E[i-1] if i>0 else None; older = E[i+1] if i+1<len(E) else None
     pn = '<nav class="pn" aria-label="More episodes">' + (f'<a href="../{older["url"]}">Previous episode<b>{html.escape(older["title"])}</b></a>' if older else '<span></span>') + (f'<a class="nx" href="../{newer["url"]}">Next episode<b>{html.escape(newer["title"])}</b></a>' if newer else '') + '</nav>'
-    player = f'''<div class="box player"><h3>Listen to this episode</h3><audio controls preload="none" src="{e["audio"]}" aria-label="Play {html.escape(e["title"])}"></audio>
+    player = f'''<div class="box player"><h2>Listen to this episode</h2><audio controls preload="none" src="{e["audio"]}" aria-label="Play {html.escape(e["title"])}"></audio>
 <div class="actions">{f'<a class="btn line" href="https://www.youtube.com/watch?v={e["yt"]}" rel="noopener">{I["youtube"]}YouTube</a>' if e.get("yt") else ''}{f'<a class="btn line" href="{e["transcript"]}" rel="noopener">Transcript</a>' if e.get("transcript") else ''}</div></div>'''
-    side = f'''<aside class="side"><div class="box"><h3>Follow the show</h3>{listen_row(("apple","spotify","youtube","amazon","instagram","facebook"))}</div>
-<div class="box"><h3>Say hello</h3><p class="muted" style="margin:0 0 12px">Thoughts on this one, or know someone Rich should talk to?</p><a class="btn line" href="{L["fanmail"]}" rel="noopener">Send fan mail</a></div></aside>'''
+    side = f'''<aside class="side"><div class="box"><h2>Follow the show</h2>{listen_row(("apple","spotify","youtube","amazon","instagram","facebook"))}</div>
+<div class="box"><h2>Say hello</h2><p class="muted" style="margin:0 0 12px">Thoughts on this one, or know someone Rich should talk to?</p><a class="btn line" href="{L["fanmail"]}" rel="noopener">Send fan mail</a></div></aside>'''
     body = f'''<section class="pagehead"><div class="wrap"><nav class="crumbs"><a href="{{R}}index.html">Home</a> / <a href="{{R}}episodes.html">Episodes</a> / Season {e["s"]}</nav>
 <p class="meta">Season {e["s"]} · Episode {e["n"]} · {e["nice"]} · {e["mins"]} min</p><h1>{html.escape(e["title"])}</h1></div></section>
 <section class="band" style="padding-top:40px"><div class="wrap ep"><div>{thumb(e, "{R}", True)}{player}<div class="notes" style="margin-top:28px">{e["notes"]}</div>{pn}</div>{side}</div></section>'''
-    page(e["url"], f'{e["title"]} | {SHOW}', e["blurb"], body, [ep_schema(e),
+    page(e["url"], ep_title(e), e["blurb"], body, [ep_schema(e),
          {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":DOMAIN+"/"},{"@type":"ListItem","position":2,"name":"Episodes","item":DOMAIN+"/episodes.html"},{"@type":"ListItem","position":3,"name":e["title"],"item":DOMAIN+"/"+e["url"]}]}],
-         e["img"], depth=1)
+         e["img"], depth=1, imgalt=e["title"], ogtype="article", pub=e["iso"])
 
 # ---------- about ----------
 page("about.html", f"About the show | {SHOW}", f"About {SHOW}, the conversation podcast hosted by Connecticut family lawyer Rich Rochlin.",
@@ -315,7 +323,7 @@ page("listen.html", f"Listen and follow | {SHOW}", f"Listen to {SHOW} on Apple P
 <script>{{const b=document.getElementById('copy');b.addEventListener('click',async()=>{{try{{await navigator.clipboard.writeText(document.getElementById('feed').textContent);b.textContent='Copied'}}catch(e){{b.textContent='Select and copy the link'}}}})}}</script>''')
 
 # ---------- 404, sitemap, robots, CNAME ----------
-page("404.html", f"Page not found | {SHOW}", "Page not found.",
+page("404.html", f"Page not found | {SHOW}", f"This page isn't on the {SHOW} website. Browse every episode of the podcast instead.",
  '<section class="pagehead"><div class="wrap"><h1>Wrong number.</h1><p class="lead">That page isn\'t here. Try the episode list instead.</p><div class="actions" style="margin-top:24px"><a class="btn" href="/episodes.html">All episodes</a><a class="btn line" href="/">Home</a></div></div></section>')
 urls = ["", "episodes.html", "watch.html", "about.html", "listen.html"] + [e["url"] for e in E]
 lm = {u: E[0]["iso"] for u in urls[:5]}; lm.update({e["url"]: e["iso"] for e in E})
