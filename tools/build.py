@@ -308,7 +308,7 @@ page("about.html", f"About the show | {SHOW}", f"About {SHOW}, the conversation 
 <img src="img/rich.jpg" alt="Rich Rochlin, host of i'll call my guy." width="800" height="1000" loading="lazy">
 <div><p class="eyebrow">Your host</p><h2>Rich Rochlin</h2>
 <blockquote>{"".join(f"<p>{p}</p>" for p in WHY)}</blockquote>
-<p class="muted" style="margin-top:18px">By day, Rich is a Connecticut family lawyer and the founder of <a href="{L["firm"]}">Rich Rochlin Law Group</a> in West Hartford.</p>
+<p class="muted" style="margin-top:18px">By day, Rich is a Connecticut family lawyer and the founder of <a href="{L["firm"]}">Rich Rochlin Law Group</a> in West Hartford. Read <a href="https://www.richrochlinlaw.com/attorneys/rich-rochlin/">Rich's attorney bio</a> on the firm's website.</p>
 <p class="muted">“One of my favorite episodes will always be the one with my kids, Rex and Ruby. That one was special for obvious reasons.”</p>
 <div class="actions"><a class="btn" href="{FE[2][0]["url"]}">Hear Rex and Ruby</a><a class="btn line" href="episodes.html">All episodes</a></div></div></div></section>''',
  [{"@context":"https://schema.org", **SERIES}])
