@@ -24,6 +24,12 @@ L = {
  "firm": "https://www.richrochlinlaw.com/",
 }
 EMAIL = "team@richrochlinlaw.com"
+# Guest inquiry form (guest.html). FORM_ENDPOINT is the form service URL (e.g. "https://formspree.io/f/xxxxxxx");
+# the service emails each submission to the inbox set in its own account, so no address is stored here.
+# While FORM_ENDPOINT is empty, the form opens the visitor's email app addressed to GUEST_EMAIL
+# (the GUEST_EMAIL environment variable at build time, otherwise the show's team address).
+FORM_ENDPOINT = os.environ.get("FORM_ENDPOINT", "")
+GUEST_EMAIL = os.environ.get("GUEST_EMAIL", EMAIL)
 
 I = {  # simple inline icons
  "phone": '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
@@ -91,7 +97,7 @@ YEARS = {s: sorted({e["dt"].year for e in E if e["s"]==s}) for s in SEASONS}
 def yr(s): y=YEARS[s]; return str(y[0]) if len(y)==1 else f"{y[0]}–{str(y[-1])[2:]}"
 
 CSSV = hashlib.md5(open(os.path.join(OUT,"style.css"),"rb").read()).hexdigest()[:8]
-NAV = [("episodes.html","Episodes"),("watch.html","Watch"),("about.html","About"),("listen.html","Listen")]
+NAV = [("episodes.html","Episodes"),("watch.html","Watch"),("about.html","About"),("listen.html","Listen"),("guest.html","Be a guest")]
 MARK = f'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>'
 SERIES = {"@type":"PodcastSeries","@id":DOMAIN+"/#podcast","name":SHOW,"url":DOMAIN+"/","webFeed":L["rss"],
           "description":DESC,"image":DOMAIN+"/img/cover.jpg","inLanguage":"en-US","author":{"@type":"Person","name":"Rich Rochlin"},
@@ -139,7 +145,7 @@ def page(fn, title, desc, body, schema=(), img="img/share.jpg", depth=0, imgalt=
 </main>
 <footer><div class="wrap">
 <div><a class="mark" href="{r}index.html">{MARK}{SHOW}</a><p>{TAG} {DESC}</p></div>
-<div><h2 class="fh">The show</h2><a href="{r}episodes.html">All episodes</a><a href="{r}watch.html">Watch on YouTube</a><a href="{r}about.html">About the show</a><a href="{r}listen.html">Listen and follow</a><a href="{L['fanmail']}" rel="noopener">Send fan mail</a></div>
+<div><h2 class="fh">The show</h2><a href="{r}episodes.html">All episodes</a><a href="{r}watch.html">Watch on YouTube</a><a href="{r}about.html">About the show</a><a href="{r}listen.html">Listen and follow</a><a href="{r}guest.html">Suggest a guest</a><a href="{L['fanmail']}" rel="noopener">Send fan mail</a></div>
 <div><h2 class="fh">Follow</h2><a href="{L['apple']}" rel="noopener">Apple Podcasts</a><a href="{L['spotify']}" rel="noopener">Spotify</a><a href="{L['youtube']}" rel="noopener">YouTube</a><a href="{L['amazon']}" rel="noopener">Amazon Music</a><a href="{L['instagram']}" rel="noopener">Instagram</a><a href="{L['facebook']}" rel="noopener">Facebook</a></div>
 <p class="legal">© {datetime.now().year} {SHOW} A Rich Rochlin podcast, produced by <a href="{L['firm']}">Rich Rochlin Law Group, LLC</a>. Conversations on the show are for general interest and are not legal advice; listening does not create an attorney-client relationship.</p>
 </div></footer>
@@ -287,7 +293,7 @@ for i,e in enumerate(E):
     player = f'''<div class="box player"><h2>Listen to this episode</h2><audio controls preload="none" src="{e["audio"]}" aria-label="Play {html.escape(e["title"])}"></audio>
 <div class="actions">{f'<a class="btn line" href="https://www.youtube.com/watch?v={e["yt"]}" rel="noopener">{I["youtube"]}YouTube</a>' if e.get("yt") else ''}{f'<a class="btn line" href="{e["transcript"]}" rel="noopener">Transcript</a>' if e.get("transcript") else ''}</div></div>'''
     side = f'''<aside class="side"><div class="box"><h2>Follow the show</h2>{listen_row(("apple","spotify","youtube","amazon","instagram","facebook"))}</div>
-<div class="box"><h2>Say hello</h2><p class="muted" style="margin:0 0 12px">Thoughts on this one, or know someone Rich should talk to?</p><a class="btn line" href="{L["fanmail"]}" rel="noopener">Send fan mail</a></div></aside>'''
+<div class="box"><h2>Say hello</h2><p class="muted" style="margin:0 0 12px">Thoughts on this one, or know someone Rich should talk to?</p><div class="actions"><a class="btn line" href="{{R}}guest.html">Suggest a guest</a><a class="btn line" href="{L["fanmail"]}" rel="noopener">Send fan mail</a></div></div></aside>'''
     body = f'''<section class="pagehead"><div class="wrap"><nav class="crumbs"><a href="{{R}}index.html">Home</a> / <a href="{{R}}episodes.html">Episodes</a> / Season {e["s"]}</nav>
 <p class="meta">Season {e["s"]} · Episode {e["n"]} · {e["nice"]} · {e["mins"]} min</p><h1>{html.escape(e["title"])}</h1></div></section>
 <section class="band" style="padding-top:40px"><div class="wrap ep"><div>{thumb(e, "{R}", True)}{player}<div class="notes" style="margin-top:28px">{e["notes"]}</div>{pn}</div>{side}</div></section>'''
@@ -326,11 +332,65 @@ page("listen.html", f"Listen and follow | {SHOW}", f"Listen to {SHOW} on Apple P
 </div></section>
 <script>{{const b=document.getElementById('copy');b.addEventListener('click',async()=>{{try{{await navigator.clipboard.writeText(document.getElementById('feed').textContent);b.textContent='Copied'}}catch(e){{b.textContent='Select and copy the link'}}}})}}</script>''')
 
+# ---------- guest inquiries ----------
+GUEST_JS = r"""{
+const f=document.getElementById('gform'),st=document.getElementById('gstatus'),btn=f.querySelector('button[type=submit]');
+const END="__END__",TO="__TO__";
+const show=(m,ok)=>{st.textContent=m;st.className='fstatus '+(ok?'ok':'err');st.hidden=false;st.focus()};
+for(const r of f.querySelectorAll('input[name=suggesting]'))r.addEventListener('change',()=>{
+ const self=f.suggesting.value==='Myself';document.getElementById('who').hidden=self;f.guest_name.required=!self});
+f.addEventListener('submit',async ev=>{
+ ev.preventDefault();if(f._gotcha.value)return;
+ if(!f.checkValidity()){f.reportValidity();return}
+ const d=new FormData(f);d.delete('_gotcha');
+ if(f.suggesting.value==='Myself')d.set('guest_name',d.get('name'));
+ d.set('_subject','Guest inquiry: '+d.get('guest_name')+' (via illcallmyguypod.com)');d.set('_replyto',d.get('email'));
+ if(!END){
+  const lines=[...d.entries()].filter(([k,v])=>!k.startsWith('_')&&String(v).trim()).map(([k,v])=>k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())+': '+v);
+  location.href='mailto:'+TO+'?subject='+encodeURIComponent(d.get('_subject'))+'&body='+encodeURIComponent(lines.join('\n\n'));
+  show('Your email app should open with your inquiry filled in. Just hit send.',true);return}
+ btn.disabled=true;btn.textContent='Sending…';
+ try{const r=await fetch(END,{method:'POST',body:d,headers:{Accept:'application/json'}});
+  if(!r.ok)throw r.status;f.reset();document.getElementById('who').hidden=false;
+  show("Thanks! Your inquiry is in. If it's a fit, someone from the show will be in touch.",true)}
+ catch(e){show('Sorry, that didn’t go through. Please try again, or email '+TO+'.',false)}
+ finally{btn.disabled=false;btn.textContent='Send inquiry'}
+})}"""
+GUEST_FORM = f'''<form id="gform" class="gform" action="{html.escape(FORM_ENDPOINT) or "mailto:"+GUEST_EMAIL}" method="post" novalidate>
+<fieldset><legend>Who are you suggesting?</legend>
+<div class="seg"><label><input type="radio" name="suggesting" value="Someone else" checked> Someone else</label><label><input type="radio" name="suggesting" value="Myself"> Myself</label></div></fieldset>
+<fieldset><legend>Your info</legend>
+<div class="row2"><label>Your name<input name="name" autocomplete="name" required></label>
+<label>Your email<input type="email" name="email" autocomplete="email" required></label></div>
+<label>Phone <span class="opt">(optional)</span><input type="tel" name="phone" autocomplete="tel"></label></fieldset>
+<fieldset id="who"><legend>About the guest</legend>
+<div class="row2"><label>Guest's name<input name="guest_name" required></label>
+<label>How you know them <span class="opt">(optional)</span><input name="relationship" placeholder="Friend, colleague, client…"></label></div></fieldset>
+<fieldset><legend>The conversation</legend>
+<label>What they do<input name="what_they_do" placeholder="Chef, coach, founder, judge, neighbor…" required></label>
+<label>Why they'd make a great conversation<textarea name="why" rows="6" placeholder="Their story, what they're known for, topics Rich could dig into…" required></textarea></label>
+<label>Links <span class="opt">(optional)</span><input name="links" placeholder="Website, Instagram, LinkedIn, past interviews"></label>
+<label>How did you hear about the show? <span class="opt">(optional)</span><input name="heard_from"></label></fieldset>
+<label class="hp" aria-hidden="true">Leave this empty<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
+<button class="btn" type="submit">Send inquiry</button>
+<p class="fstatus" id="gstatus" role="status" tabindex="-1" hidden></p>
+</form>'''
+page("guest.html", f"Be a guest or suggest one | {SHOW}", f"Know someone Rich Rochlin should talk to, or want to be on {SHOW} yourself? Send a guest inquiry to the show.",
+ f'''<section class="pagehead"><div class="wrap"><nav class="crumbs"><a href="index.html">Home</a> / Be a guest</nav><h1>Know a guy? Tell us.</h1><p class="lead">Rich loves talking to people with a story. Suggest someone he should sit down with, or pitch yourself. Every inquiry gets read.</p></div></section>
+<section class="band mist" style="padding-top:48px"><div class="wrap guest">
+{GUEST_FORM}
+<aside class="side"><div class="box"><h2>Prefer to email?</h2><p class="muted" style="margin:0 0 12px">Send your guest idea straight to the show.</p><a class="btn line" href="mailto:{GUEST_EMAIL}?subject=Guest%20inquiry">{I["mail"]}{GUEST_EMAIL}</a></div>
+<div class="box"><h2>What makes a great guest</h2><p class="muted" style="margin:0">Past guests include chefs, judges, journalists, coaches, founders and neighbors. No two conversations are alike, so there's no type. Just someone with a story worth hearing.</p></div>
+<div class="box"><h2>Hear the vibe first</h2><p class="muted" style="margin:0 0 12px">Not sure what the show sounds like? Start with a favorite.</p><a class="btn line" href="{FE[1][0]["url"]}">Listen to an episode</a></div>
+<div class="box"><h2>Just a quick note?</h2><p class="muted" style="margin:0 0 12px">For anything else, fan mail goes straight to the show.</p><a class="btn line" href="{L["fanmail"]}" rel="noopener">Send fan mail</a></div></aside>
+</div></section>
+<script>{GUEST_JS.replace("__END__", FORM_ENDPOINT).replace("__TO__", GUEST_EMAIL)}</script>''')
+
 # ---------- 404, sitemap, robots, CNAME ----------
 page("404.html", f"Page not found | {SHOW}", f"This page isn't on the {SHOW} website. Browse every episode of the podcast instead.",
  '<section class="pagehead"><div class="wrap"><h1>Wrong number.</h1><p class="lead">That page isn\'t here. Try the episode list instead.</p><div class="actions" style="margin-top:24px"><a class="btn" href="/episodes.html">All episodes</a><a class="btn line" href="/">Home</a></div></div></section>')
-urls = ["", "episodes.html", "watch.html", "about.html", "listen.html"] + [e["url"] for e in E]
-lm = {u: E[0]["iso"] for u in urls[:5]}; lm.update({e["url"]: e["iso"] for e in E})
+urls = ["", "episodes.html", "watch.html", "about.html", "listen.html", "guest.html"] + [e["url"] for e in E]
+lm = {u: E[0]["iso"] for u in urls[:6]}; lm.update({e["url"]: e["iso"] for e in E})
 open(os.path.join(OUT,"sitemap.xml"),"w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{DOMAIN}/{u}</loc><lastmod>{lm[u]}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 open(os.path.join(OUT,"robots.txt"),"w").write(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
 open(os.path.join(OUT,"CNAME"),"w").write("www.illcallmyguypod.com\n")
